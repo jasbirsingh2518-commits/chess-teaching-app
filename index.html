@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess lessons</title>
+<meta name="claude:search" content="An interactive chess course for someone who already knows the rules. The learner taps or drags pieces on a board to solve short step-by-step lessons on loose pieces, forks, pins, skewers, checkmates, openings and pawn endings, with hints and feedback. Minimal grey board with black, white and yellow, designed for phones. Also: chess tutor, chess trainer, tactics course.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141414,#f2f2ee);--soft:light-dark(#5d5d58,#adada6);--line:light-dark(#dededa,#3a3a37);
+--sun:#ffe600;--on:#141414;--bad:light-dark(#b3261e,#ff9a8f);--sq1:#ebebe7;--sq2:#b4b4ae}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body,#app{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}h1,h2{font-weight:500;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.btn{min-height:52px;padding:0 24px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:4px}
+.btn:disabled{opacity:.25;cursor:default}
+.btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+/* board */
+.board{position:relative;aspect-ratio:1;width:100%;display:grid;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));user-select:none;-webkit-user-select:none}
+.sq{position:relative;background:var(--sq1);display:block;width:100%;height:100%;border-radius:0}
+.sq.d{background:var(--sq2)}
+.sq.mark{box-shadow:inset 0 0 0 100px color-mix(in srgb,var(--sun) 55%,transparent)}
+.sq.sel,.sq.last{background:var(--sun)}.sq.last{background:color-mix(in srgb,var(--sun) 60%,var(--sq1))}
+.sq.sel{background:var(--sun)}
+.sq.found{background:var(--sun);box-shadow:inset 0 0 0 4px #141414}
+.sq.no{background:#e8897f}
+.sq:focus-visible{outline:3px solid #141414;outline-offset:-3px;z-index:2}
+.sq svg{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none}
+.sq.to::after{content:'';position:absolute;inset:36%;border-radius:50%;background:#141414;opacity:.38}
+.sq.to.has::after{inset:5%;background:none;border:4px solid #141414}
+.sq i{position:absolute;font:500 11px/1 'Hanken Grotesk',sans-serif;color:#4a4a46;pointer-events:none}
+.sq .f{right:3px;bottom:3px}.sq .r{left:3px;top:3px}
+.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.play .board{touch-action:none}
+.w{fill:#fff;stroke:#141414}.b{fill:#141414;stroke:#141414}
+.w,.b{stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.w .x{fill:none;stroke:#141414}.b .x{fill:none;stroke:#fff}
+/* home */
+.hero{background:var(--sun);color:var(--on)}
+.hero>div{max-width:1040px;margin:auto;padding:24px 20px 28px;display:grid;gap:20px}
+.hero h1{font-size:clamp(34px,9vw,52px)}.hero p{margin-top:8px}
+.hero .board{max-width:min(100%,46dvh);pointer-events:none}
+.hero .btn{background:#141414;color:#fff;width:100%}.hero :focus-visible{outline-color:#141414}
+.list{max-width:1040px;margin:auto;padding:12px 20px 56px;display:grid;column-gap:48px}
+.list h2{font-size:24px;padding:32px 0 10px}
+.row{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;text-align:left;border-top:1px solid var(--line)}
+.row b{font-weight:500;flex:1}.row span{color:var(--soft);font-size:15px}
+.row em{flex:none;width:18px;height:18px;border:1.5px solid var(--soft);border-radius:50%}
+.row em.part{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}.row em.full{background:var(--ink);border-color:var(--ink)}
+/* lesson */
+.lesson{height:100%;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr)}
+.top{display:flex;align-items:center;gap:8px;padding:4px 16px 4px 4px}
+.icon{width:48px;height:48px;display:grid;place-items:center;flex:none}.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.top h1{font-size:17px;font-weight:600;letter-spacing:0;flex:1}
+.bar{display:flex;gap:4px;width:38%}.bar u{flex:1;height:4px;background:var(--line)}.bar u.on{background:var(--ink)}
+.lesson .board{width:min(100%,max(230px,100dvh - 318px));margin:auto}
+.text{overflow-y:auto;padding:16px 20px 8px}
+.turn{font-size:14px;color:var(--soft);margin-bottom:4px}
+.fb{margin-top:12px;font-weight:500}.fb.bad{color:var(--bad)}
+.fb.good{background:var(--sun);color:var(--on);padding:10px 14px}
+.opts{display:grid;gap:8px;margin-top:12px}.opts .btn{text-align:left;min-height:48px;padding:8px 16px}
+.opts .right{background:var(--sun);color:var(--on);opacity:1;box-shadow:none}
+.foot{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px 16px 16px}
+.end{background:var(--sun);color:var(--on);min-height:100%;display:grid;align-content:space-between;gap:32px;padding:max(48px,12dvh) 24px 24px}
+.end>div{max-width:640px;width:100%;margin-inline:auto;display:grid;gap:16px}.end h1{font-size:clamp(34px,9vw,52px)}.end p{font-size:20px}
+.end .btn{background:#141414;color:#fff}.end .btn.line{background:none;color:#141414;box-shadow:inset 0 0 0 1.5px #141414}
+@media(min-width:600px){.hero>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px}.hero .board{order:2;grid-row:1/3;grid-column:2;max-width:none}.hero h1{margin-top:auto}}
+@media(min-width:760px){
+ .hero>div{grid-template-columns:minmax(0,1fr) minmax(0,400px);align-items:center;gap:48px;padding-block:40px}.hero .btn{width:auto;min-width:220px;margin-top:24px}
+ .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lesson{max-width:1120px;margin:auto;grid-template:auto minmax(0,1fr) auto/minmax(0,1.45fr) minmax(260px,1fr);column-gap:32px;padding:16px 24px}
+ .top{grid-column:1/-1}.lesson .board{grid-row:2/4;width:min(100%,100dvh - 110px);margin:0 auto auto}.text{padding:8px 0;font-size:19px}.foot{padding:10px 0 0}
+}
+</style></head><body>
+<div id="app"></div>
+<script src="vendor/chess.js"></script>
+<script src="lessons.js"></script>
+<script src="app.js"></script>
+</body></html>
